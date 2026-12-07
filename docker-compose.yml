@@ -1,0 +1,11 @@
+services:
+  cctv-uploader:
+    build: .
+    container_name: savenakhon-cctv-uploader
+    restart: unless-stopped
+    shm_size: '512mb'
+    env_file:
+      - .env
+    environment:
+      BROWSER_PATH: /usr/bin/chromium
+      NO_FILE_LOG: "1"

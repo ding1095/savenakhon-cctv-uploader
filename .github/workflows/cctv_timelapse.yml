@@ -1,0 +1,47 @@
+name: SaveNakhon CCTV 6-Hour Timelapse Auto-Uploader
+
+on:
+  schedule:
+    # Run every 15 minutes 24/7 on GitHub Cloud
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      force:
+        description: 'Force upload now (ignore 12-min cooldown)'
+        required: false
+        type: boolean
+        default: true
+
+concurrency:
+  group: savenakhon-cctv-timelapse
+  cancel-in-progress: false
+
+jobs:
+  capture-and-upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+
+      - name: Verify Chrome or install Chromium fallback
+        run: |
+          if ! command -v google-chrome >/dev/null 2>&1 && ! command -v chromium-browser >/dev/null 2>&1 && ! command -v chromium >/dev/null 2>&1; then
+            sudo apt-get update && sudo apt-get install -y chromium-browser
+          fi
+
+      - name: Capture CCTV frames and upload to website
+        env:
+          SITE_URL: ${{ secrets.SITE_URL || 'https://nics-ai.cloud/savenakhon' }}
+          UPLOAD_TOKEN: ${{ secrets.UPLOAD_TOKEN }}
+          CAPTURE_RID_SNAPSHOTS: 'true'
+          CAPTURE_WEBRTC_STREAMS: 'true'
+          NO_FILE_LOG: '1'
+          FORCE_UPLOAD: ${{ github.event_name == 'workflow_dispatch' && inputs.force && '1' || '0' }}
+        run: node capture_and_upload.js --once
